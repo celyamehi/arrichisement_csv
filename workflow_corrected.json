@@ -1,0 +1,263 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e4845cf2-3206-4bfc-8848-6665954a5551",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        400,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "filePath": "c:\\Users\\admin\\Desktop\\AUTO_CSV\\sample_companies.csv"
+      },
+      "id": "44d80e6b-a694-4a91-9d48-cbc0be7b7d97",
+      "name": "Read CSV",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        608,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8d02de3b-7f46-44ff-9e4e-b3ebd9fcd622",
+      "name": "Convert to JSON",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [
+        800,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Based on the company name \"{{ $json[\"Nom entreprise\"] }}\" with SIRET number \"{{ $json[\"Numero de siret\"] }}\" located at \"{{ $json[\"Adresse\"] }}\", what is the legal form of this French company? Please respond with only the legal form (e.g., SARL, SAS, SA, EI, EURL, SASU, etc.) without any additional explanation.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1000,
+        80
+      ],
+      "id": "27e1f638-2f78-4a5d-a6f8-6e5bd988a368",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        280
+      ],
+      "id": "35302893-adf8-4940-993e-6bdaffd0d820",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8ORtmxXAYZIrreEC",
+          "name": "Google Gemini(PaLM) toufik"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-node-id",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign1",
+              "name": "Nom entreprise",
+              "value": "={{ $input.first().json[\"Nom entreprise\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "assign2",
+              "name": "Adresse",
+              "value": "={{ $input.first().json[\"Adresse\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "assign3",
+              "name": "Numero de siret",
+              "value": "={{ $input.first().json[\"Numero de siret\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "assign4",
+              "name": "Forme Juridique",
+              "value": "={{ $input.last().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "493b35b8-8465-4f5c-8c2a-2c347288e5cc",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        1400,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toFile",
+        "fileFormat": "csv",
+        "options": {
+          "fileName": "companies_with_legal_form.csv"
+        }
+      },
+      "id": "e1eb3c86-07f5-4489-b87a-1734c60928f1",
+      "name": "Create CSV File",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "c:\\Users\\admin\\Desktop\\AUTO_CSV\\companies_with_legal_form.csv",
+        "options": {}
+      },
+      "id": "46637a45-9060-4826-9152-2014dfe268b7",
+      "name": "Write CSV File",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CSV": {
+      "main": [
+        [
+          {
+            "node": "Convert to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to JSON": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Data": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Output": {
+      "main": [
+        [
+          {
+            "node": "Create CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create CSV File": {
+      "main": [
+        [
+          {
+            "node": "Write CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "714d0c12b1f5319ffea9490e39264bf2ac0c8795d5ad60aa6e9a258fea058776"
+  }
+}

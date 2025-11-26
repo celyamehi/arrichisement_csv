@@ -1,0 +1,232 @@
+{
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "e4845cf2-3206-4bfc-8848-6665954a5551",
+            "name": "Start",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                400,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "filePath": "c:\\Users\\admin\\Desktop\\AUTO_CSV\\sample_companies.csv"
+            },
+            "id": "44d80e6b-a694-4a91-9d48-cbc0be7b7d97",
+            "name": "Read CSV",
+            "type": "n8n-nodes-base.readBinaryFile",
+            "typeVersion": 1,
+            "position": [
+                600,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "id": "8d02de3b-7f46-44ff-9e4e-b3ebd9fcd622",
+            "name": "Convert to JSON",
+            "type": "n8n-nodes-base.spreadsheetFile",
+            "typeVersion": 1,
+            "position": [
+                800,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "=Based on the company name \"{{ $json[\"Nom entreprise\"] }}\" with SIRET number \"{{ $json[\"Numero de siret\"] }}\" located at \"{{ $json[\"Adresse\"] }}\", what is the legal form of this French company? Please respond with only the legal form (e.g., SARL, SAS, SA, EI, EURL, SASU, etc.) without any additional explanation.",
+                "hasOutputParser": true,
+                "batching": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.7,
+            "position": [
+                1000,
+                200
+            ],
+            "id": "27e1f638-2f78-4a5d-a6f8-6e5bd988a368",
+            "name": "Basic LLM Chain"
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1,
+            "position": [
+                1000,
+                400
+            ],
+            "id": "35302893-adf8-4940-993e-6bdaffd0d820",
+            "name": "Google Gemini Chat Model",
+            "credentials": {
+                "googlePalmApi": {
+                    "id": "8ORtmxXAYZIrreEC",
+                    "name": "Google Gemini(PaLM) toufik"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "assign1",
+                            "name": "Nom entreprise",
+                            "value": "={{ $json[\"Nom entreprise\"] }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "assign2",
+                            "name": "Adresse",
+                            "value": "={{ $json[\"Adresse\"] }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "assign3",
+                            "name": "Numero de siret",
+                            "value": "={{ $json[\"Numero de siret\"] }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "assign4",
+                            "name": "Forme Juridique",
+                            "value": "={{ $json.output }}",
+                            "type": "string"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "493b35b8-8465-4f5c-8c2a-2c347288e5cc",
+            "name": "Add Legal Form Column",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.3,
+            "position": [
+                1200,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "operation": "toFile",
+                "fileFormat": "csv",
+                "options": {
+                    "fileName": "companies_with_legal_form.csv"
+                }
+            },
+            "id": "e1eb3c86-07f5-4489-b87a-1734c60928f1",
+            "name": "Create CSV File",
+            "type": "n8n-nodes-base.spreadsheetFile",
+            "typeVersion": 2,
+            "position": [
+                1400,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "fileName": "c:\\Users\\admin\\Desktop\\AUTO_CSV\\companies_with_legal_form.csv",
+                "options": {}
+            },
+            "id": "46637a45-9060-4826-9152-2014dfe268b7",
+            "name": "Write CSV File",
+            "type": "n8n-nodes-base.writeBinaryFile",
+            "typeVersion": 1,
+            "position": [
+                1600,
+                200
+            ]
+        }
+    ],
+    "connections": {
+        "Start": {
+            "main": [
+                [
+                    {
+                        "node": "Read CSV",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Read CSV": {
+            "main": [
+                [
+                    {
+                        "node": "Convert to JSON",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Convert to JSON": {
+            "main": [
+                [
+                    {
+                        "node": "Basic LLM Chain",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Basic LLM Chain": {
+            "main": [
+                [
+                    {
+                        "node": "Add Legal Form Column",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Add Legal Form Column": {
+            "main": [
+                [
+                    {
+                        "node": "Create CSV File",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Create CSV File": {
+            "main": [
+                [
+                    {
+                        "node": "Write CSV File",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Google Gemini Chat Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Basic LLM Chain",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "pinData": {},
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "714d0c12b1f5319ffea9490e39264bf2ac0c8795d5ad60aa6e9a258fea058776"
+    }
+}

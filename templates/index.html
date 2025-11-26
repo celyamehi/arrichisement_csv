@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Enrichment - Forme Juridique</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="40" height="40" rx="8" fill="url(#gradient)" />
+                    <path d="M12 20L18 26L28 14" stroke="white" stroke-width="3" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    <defs>
+                        <linearGradient id="gradient" x1="0" y1="0" x2="40" y2="40">
+                            <stop offset="0%" style="stop-color:#667eea" />
+                            <stop offset="100%" style="stop-color:#764ba2" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <h1>CSV Enrichment</h1>
+            </div>
+            <p class="subtitle">Enrichissez vos fichiers CSV avec la forme juridique des entreprises</p>
+        </header>
+
+        <main class="main-content">
+            <div class="card upload-card" id="uploadCard">
+                <div class="card-header">
+                    <h2>📤 Uploader votre fichier CSV</h2>
+                    <p>Glissez-déposez votre fichier ou cliquez pour sélectionner</p>
+                </div>
+
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" id="fileInput" accept=".csv" hidden>
+                    <div class="upload-icon">
+                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="32" cy="32" r="32" fill="url(#uploadGradient)" opacity="0.1" />
+                            <path d="M32 20V44M32 20L24 28M32 20L40 28" stroke="url(#uploadGradient)" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            <defs>
+                                <linearGradient id="uploadGradient" x1="0" y1="0" x2="64" y2="64">
+                                    <stop offset="0%" style="stop-color:#667eea" />
+                                    <stop offset="100%" style="stop-color:#764ba2" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <p class="upload-text">Glissez votre fichier CSV ici</p>
+                    <p class="upload-subtext">ou</p>
+                    <button class="btn-primary" id="selectFileBtn">Sélectionner un fichier</button>
+                    <p class="upload-hint">Format accepté : CSV • Taille max : 10 MB</p>
+                </div>
+
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <div class="file-details">
+                        <div class="file-icon">📄</div>
+                        <div class="file-meta">
+                            <p class="file-name" id="fileName"></p>
+                            <p class="file-size" id="fileSize"></p>
+                        </div>
+                    </div>
+                    <button class="btn-secondary" id="changeFileBtn">Changer de fichier</button>
+                </div>
+
+                <div class="output-settings" id="outputSettings" style="display: none;">
+                    <div class="setting-group">
+                        <label for="outputFileName">📁 Nom du fichier de sortie</label>
+                        <input type="text" id="outputFileName" class="file-name-input"
+                            value="companies_with_legal_form.csv" placeholder="nom_du_fichier.csv">
+                        <p class="setting-hint">Le fichier sera téléchargé dans votre dossier "Téléchargements"</p>
+                    </div>
+                </div>
+
+                <button class="btn-process" id="processBtn" style="display: none;">
+                    <span>🤖 Enrichir avec Gemini</span>
+                </button>
+            </div>
+
+            <div class="card progress-card" id="progressCard" style="display: none;">
+                <div class="card-header">
+                    <h2>⚙️ Traitement en cours...</h2>
+                    <p>Gemini analyse vos entreprises</p>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p class="progress-text" id="progressText">0%</p>
+                </div>
+                <div class="processing-info">
+                    <div class="spinner"></div>
+                    <p>Veuillez patienter, cela peut prendre quelques instants...</p>
+                </div>
+            </div>
+
+            <div class="card success-card" id="successCard" style="display: none;">
+                <div class="success-icon">
+                    <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="40" cy="40" r="40" fill="#10b981" opacity="0.1" />
+                        <path d="M25 40L35 50L55 30" stroke="#10b981" stroke-width="4" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <h2>✅ Traitement terminé !</h2>
+                <p>Votre fichier enrichi a été téléchargé automatiquement</p>
+                <button class="btn-primary" id="processAnotherBtn">Traiter un autre fichier</button>
+            </div>
+
+            <div class="card error-card" id="errorCard" style="display: none;">
+                <div class="error-icon">❌</div>
+                <h2>Erreur</h2>
+                <p id="errorMessage"></p>
+                <button class="btn-secondary" id="retryBtn">Réessayer</button>
+            </div>
+
+            <div class="info-section">
+                <div class="info-card">
+                    <div class="info-icon">📋</div>
+                    <h3>Format requis</h3>
+                    <p>Votre CSV doit contenir les colonnes :</p>
+                    <ul>
+                        <li><strong>Nom</strong> (requis)</li>
+                        <li><strong>Telephone</strong> (optionnel)</li>
+                        <li><strong>Adresse</strong> (requis)</li>
+                        <li><strong>SIRET</strong> (optionnel)</li>
+                    </ul>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">✨</div>
+                    <h3>Résultat</h3>
+                    <p>Vous obtiendrez un nouveau CSV avec :</p>
+                    <ul>
+                        <li>Nom, Telephone, Adresse, SIRET</li>
+                        <li>+ Une colonne <strong>Forme Juridique</strong></li>
+                        <li>(SARL, SAS, SA, EI, EURL, SASU, etc.)</li>
+                    </ul>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">🤖</div>
+                    <h3>Technologie</h3>
+                    <p>Propulsé par :</p>
+                    <ul>
+                        <li><strong>Google Gemini AI</strong></li>
+                        <li>Analyse intelligente des entreprises</li>
+                        <li>Résultats précis et rapides</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>Développé avec ❤️ par Antigravity AI</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
